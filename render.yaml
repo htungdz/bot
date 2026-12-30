@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: dual-bot-lc79-betvip
+    env: docker
+    plan: free
+    autoDeploy: true
+    envVars:
+      - key: LC79_TOKEN
+        sync: false
+      - key: BETVIP_TOKEN
+        sync: false
+      - key: ADMIN
+        sync: false
+      - key: LC79_DB_PATH
+        sync: false
+      - key: BETVIP_DB_PATH
+        sync: false
