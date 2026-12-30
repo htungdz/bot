@@ -1622,7 +1622,7 @@ def build_maintenance_banner_png() -> bytes:
     sb2 = draw.textbbox((0, 0), sub2, font=f_sub)
     draw.text(((w - (sb2[2] - sb2[0])) // 2, 448), sub2, font=f_sub, fill=(253, 224, 71))
 
-    foot = "SPIDERMAN  ·  LC79"
+    foot = f"{config.BOT_BRAND} · AUTO 2 BÀN"
     fb = draw.textbbox((0, 0), foot, font=f_foot)
     draw.text(((w - (fb[2] - fb[0])) // 2, 526), foot, font=f_foot, fill=(148, 163, 184))
 
@@ -2510,7 +2510,7 @@ def build_qr_png(deposit: dict[str, Any]) -> bytes:
 
     bank_str = str(deposit.get("bank") or "BANK").upper()
     draw.text((56, 68), "CHUYỂN KHOẢN NHANH 24/7", fill="#ffffff", anchor="lm", font=f_title)
-    draw.text((56, 106), "LC79  •  Quét QR tự động điền đúng thông tin", fill="#bfdbfe", anchor="lm", font=f_sub)
+    draw.text((56, 106), f"{config.BOT_BRAND}  •  Quét QR tự động điền đúng thông tin", fill="#bfdbfe", anchor="lm", font=f_sub)
 
     bw = max(118, int(draw.textlength(bank_str, font=f_badge)) + 36)
     bx2 = W - 52
@@ -2698,7 +2698,7 @@ class LC79Client:
                     1109: "Tài khoản đang bị khóa",
                     2001: "Tài khoản cần đổi biệt danh trên web game trước",
                 }
-                detail = code_map.get(int(err_code) if str(err_code).isdigit() else -1) or safe_message(body1) or "LC79 từ chối đăng nhập"
+                detail = code_map.get(int(err_code) if str(err_code).isdigit() else -1) or safe_message(body1) or f"{config.BOT_BRAND} từ chối đăng nhập"
                 return None, 0, detail
 
             access = str(body1.get("accessToken") or "").strip()
@@ -2733,7 +2733,7 @@ class LC79Client:
                 bal = parse_int_money(remote.get("money") if isinstance(remote, dict) else 0, 0) or 0
             return client, int(bal), ""
         except requests.RequestException:
-            return None, 0, "Không kết nối được máy chủ LC79. Thử lại sau."
+            return None, 0, f"Không kết nối được máy chủ {config.BOT_BRAND}. Thử lại sau."
         except Exception as exc:
             log.warning("Login exception: %s", str(exc)[:120])
             return None, 0, "Đăng nhập thất bại. Vui lòng thử lại."
@@ -2781,7 +2781,7 @@ class LC79Client:
             )
             b2 = r2.json()
             if r2.status_code >= 400 or is_auth_expired(r2.status_code, b2):
-                raise RuntimeError(safe_message(b2) or "Phiên LC79 hết hạn, vui lòng đăng nhập lại")
+                raise RuntimeError(safe_message(b2) or f"Phiên {config.BOT_BRAND} hết hạn, vui lòng đăng nhập lại")
             new_jwt = str(unwrap_dict(b2).get("token") or b2.get("token") or "").strip()
             if not new_jwt:
                 raise RuntimeError("Lobby không cấp JWT mới")
@@ -2817,9 +2817,9 @@ class LC79Client:
             new_tok = self.refresh_jwt()
             resp, body = _do(new_tok)
         if is_auth_expired(resp.status_code, body):
-            raise RuntimeError("Phiên LC79 đã hết hạn. Vui lòng /login lại.")
+            raise RuntimeError(f"Phiên {config.BOT_BRAND} đã hết hạn. Vui lòng /start đăng nhập lại.")
         if resp.status_code >= 400:
-            raise RuntimeError(safe_message(body) or f"LC79 HTTP {resp.status_code}")
+            raise RuntimeError(safe_message(body) or f"{config.BOT_BRAND} HTTP {resp.status_code}")
         return body
 
     def get_balance(self) -> int | None:
@@ -3042,7 +3042,7 @@ class LC79Client:
         if not ok:
             if str(code) == "-13":
                 raise RuntimeError("Chủ tài khoản phải trùng với lần rút trước (mã -13).")
-            raise RuntimeError(safe_message(body) or "LC79 từ chối lệnh rút")
+            raise RuntimeError(safe_message(body) or f"{config.BOT_BRAND} từ chối lệnh rút")
         cur_money = parse_int_money(body.get("current_money"), None)
         return {
             "amount": amt,
