@@ -4271,7 +4271,7 @@ class UtilsManager:
 
     # --- UI Renderers ---
     def has_access(self, tg_id: int) -> bool:
-        return True
+        return int(tg_id) in config.ADMIN_TELEGRAM_IDS
     def _old_has_access(self, tg_id: int) -> bool:
         return (int(tg_id) in config.ADMIN_TELEGRAM_IDS) or self.store.is_paid_active(tg_id)
 
@@ -4293,14 +4293,11 @@ class UtilsManager:
 
     def render_paywall_prompt(self, *, prefix: str = "ut") -> tuple[str, dict[str, Any]]:
         text = (
-            "🔐 <b>TIỆN ÍCH TRẢ PHÍ · AUTO CODE LC79</b>\n\n"
-            "Phần này có <b>auto nhập code game LC79</b> phải trả phí với giá "
-            "<b>5.555 VNĐ / ngày</b>.\n\n"
-            "Bạn có muốn mua không?"
+            "🔒 <b>AUTO CODE LC79 · CHỈ ADMIN</b>\n\nChức năng này chỉ dành riêng cho Admin."
         )
         home_cb = "sw:home" if prefix == "swut" else "menu:home"
         kb = markup([
-            [btn("✅ Có", f"{prefix}:buy_yes", style=GREEN), btn("❌ Không", home_cb, style=RED)],
+            [btn("⌂ Menu", home_cb, style=RED, icon="home")],
         ])
         return text, kb
 
@@ -4308,13 +4305,7 @@ class UtilsManager:
         is_adm = (tg_id is not None and int(tg_id) in config.ADMIN_TELEGRAM_IDS)
         home_cb = "sw:home" if prefix == "swut" else "menu:home"
         if not is_adm:
-            u_accs = self.store.list_redeem_accounts(tg_id) if tg_id is not None else []
-            text = (
-                "🛠 <b>TIỆN ÍCH · AUTO NHẬP CODE LC79</b>\n\n"
-                f"• <b>TK game của bạn:</b> <b>{len(u_accs)}/{MAX_REDEEM_ACCOUNTS_USER}</b>\n"
-                f"• <b>Trạng thái nguồn:</b> {self._last_stats['watcher']}\n"
-                + (f"• <b>Hạn dùng:</b> <b>{self.expiry_label_vn(tg_id)}</b>\n" if tg_id is not None else "")
-            )
+            text = "🔒 <b>TIỆN ÍCH · CHỈ DÀNH CHO ADMIN</b>\n\nMục Auto Code LC79 chỉ mở riêng cho Admin."
             kb = markup([
                 [btn("⌂ Menu", home_cb, style=RED, icon="home")],
             ])
@@ -4327,12 +4318,11 @@ class UtilsManager:
             "❖ <b>TIỆN ÍCH (ADMIN)</b>\n\n"
             f"  LC79: <b>{len(g_accs)}</b> TK game · <b>{self._last_stats['lc79_hits']}</b> mã\n"
             f"• <b>Auto Check-in 12:00 VN</b>: <b>{len(tg_accs)}</b> TK Tele (tự động)\n"
-            f"• <b>Ping 5p</b>: <b>{len(links)}</b> link đang chạy\n"
-            + (f"• <b>Hạn dùng</b>: <b>{self.expiry_label_vn(tg_id)}</b>" if tg_id is not None else "")
+            f"• <b>Ping 5p</b>: <b>{len(links)}</b> link đang chạy"
         )
         kb = markup([
-            [btn("◎ Log Tele", f"{prefix}:tg_list", style=BLUE)],
-            [btn("↻ Ping 5p", f"{prefix}:ping_list", style=BLUE)],
+            [btn("🎁 Auto Code LC79", f"{prefix}:code_hub", style=GREEN)],
+            [btn("◎ Log Tele", f"{prefix}:tg_list", style=BLUE), btn("↻ Ping 5p", f"{prefix}:ping_list", style=BLUE)],
             [btn("⌂ Menu", home_cb, style=RED, icon="home")],
         ])
         return text, kb
@@ -4346,7 +4336,7 @@ class UtilsManager:
             "◈ <b>AUTO CODE LC79</b>",
             f"• Watcher: {self._last_stats['watcher']}",
             f"• Kênh LC79: <code>{LC79_CODE_CHANNEL}</code> (<b>{quota_lbl}</b> TK game)",
-            f"• Hạn dùng: <b>{self.expiry_label_vn(tg_id) if tg_id is not None else 'Admin'}</b>",
+            "• Quyền dùng: <b>Chỉ Admin</b>",
         ]
         if not accs:
             lines.append("<i>Chưa có TK game LC79. Bấm <b>Thêm TK</b> để thêm.</i>")
@@ -4552,103 +4542,12 @@ class UtilsManager:
         return False
 
     def handle_callback(self, act: str, tg_id: int, chat_id: int, edit_id: int | None, cb_id: str, tg_api: Any, *, prefix: str = "ut") -> None:
-        if act.startswith("approve:"):
-            if int(tg_id) not in config.ADMIN_TELEGRAM_IDS:
-                tg_api.answer_callback(cb_id, "Chỉ Admin mới duyệt được!", show_alert=True)
-                return
-            try:
-                target_id = int(act.split(":", 1)[1])
-            except Exception:
-                tg_api.answer_callback(cb_id, "ID không hợp lệ")
-                return
-            exp = self.store.grant_paid_days(target_id, 1)
-            exp_str = datetime.fromtimestamp(exp, config.VN_TZ).strftime("%d/%m %H:%M")
-            tg_api.answer_callback(cb_id, f"Đã kích hoạt +1 ngày cho {target_id}")
-            tg_api.send_message(chat_id, f"✅ Đã duyệt <b>+1 ngày</b> Tiện ích cho <code>{target_id}</code> (hết hạn: <b>{exp_str}</b>).")
-            if self.notify_fn:
-                try:
-                    self.notify_fn(target_id, f"🎉 <b>Đã kích hoạt Tiện ích!</b>\nHạn dùng đến: <b>{exp_str}</b> (giờ VN).\nBấm <b>🛠 Tiện ích</b> để sử dụng ngay!")
-                except Exception:
-                    pass
+        if int(tg_id) not in config.ADMIN_TELEGRAM_IDS:
+            tg_api.answer_callback(cb_id, "Chỉ Admin mới sử dụng được Auto Code!", show_alert=True)
             return
 
-
-        if act == "cancel_qr":
-            self._clear_active_qr(tg_id, delete_msg=True)
-            tg_api.answer_callback(cb_id, "Đã huỷ mã QR!")
-            tg_api.send_message(chat_id, "❌ Đã huỷ giao dịch mua Tiện ích.", markup([[btn("🏠 Menu", "menu:home", style=BLUE)]]))
-            return
-
-        if act == "check_tx":
-            if self.has_access(tg_id):
-                self._clear_active_qr(tg_id, delete_msg=True)
-                tg_api.answer_callback(cb_id, "✅ Đã nhận thanh toán!", show_alert=True)
-                t, kb = self.render_utils_hub(tg_id, prefix=prefix)
-                tg_api.send_message(chat_id, t, kb)
-                return
-            info = self._active_qr.get(tg_id)
-            if not info or time.time() > float(info.get("expires_at") or 0):
-                self._clear_active_qr(tg_id, delete_msg=True)
-                tg_api.answer_callback(cb_id, "⏰ Mã QR đã hết hạn 10 phút! Hãy tạo mã mới.", show_alert=True)
-                return
-            rem = max(0, int(float(info["expires_at"]) - time.time()))
-            mm, ss = divmod(rem, 60)
-            now_vn = datetime.now(config.VN_TZ).strftime("%H:%M:%S")
-            tg_api.answer_callback(cb_id, f"⏳ Chưa thấy giao dịch ({now_vn}). Còn {mm}p{ss:02d}s.", show_alert=True)
-            return
-
-        if act in ("buy_yes", "check_tx", "code_hub", "add_game", "sync_game"):
-            tg_api.answer_callback(cb_id, "Chức năng Auto Code / nạp QR 5.555đ đã gỡ bỏ!", show_alert=True)
-            return
-        if False:
-            now = time.time()
-            last = self._qr_cooldown.get(tg_id, 0.0)
-            wait = int(AUTOCODE_QR_COOLDOWN - (now - last))
-            if wait > 0:
-                tg_api.answer_callback(cb_id, f"Vui lòng chờ {wait}s trước khi tạo lại mã QR!", show_alert=True)
-                return
-            self._qr_cooldown[tg_id] = now
-            memo = f"autocode{tg_id}"
-            try:
-                png = build_tpbank_qr_png(tg_id)
-            except Exception as exc:
-                utils_log.warning("build_tpbank_qr_png err: %s", str(exc)[:120])
-                png = b""
-            exp_ts = now + AUTOCODE_QR_TTL
-            exp_vn = datetime.fromtimestamp(exp_ts, config.VN_TZ).strftime("%H:%M %d/%m")
-            cap = (
-                "💳 <b>THANH TOÁN TIỆN ÍCH AUTO CODE LC79</b>\n\n"
-                f"🏦 <b>Ngân hàng:</b> <code>{AUTOCODE_BANK_NAME}</code>\n"
-                f"🔢 <b>STK:</b> <code>{AUTOCODE_STK}</code>\n"
-                f"👤 <b>Chủ TK:</b> <b>{AUTOCODE_OWNER}</b>\n"
-                "💵 <b>Số tiền:</b> <code>5.555 VNĐ</code> <i>(1 ngày)</i>\n"
-                f"📝 <b>Nội dung:</b> <code>{memo}</code>\n"
-                f"⏰ <b>Hạn mã QR:</b> <b>{exp_vn}</b> <i>(10 phút · giờ VN)</i>\n\n"
-                "<i>Chuyển đúng nội dung hệ thống tự duyệt ngay.</i>"
-            )
-            kb = markup([
-                [btn("🔍 Kiểm tra giao dịch", f"{prefix}:check_tx", style=GREEN)],
-                [btn("❌ Huỷ", f"{prefix}:cancel_qr", style=RED)],
-            ])
-            tg_api.answer_callback(cb_id, "Đã tạo mã QR TPBank (hạn 10 phút)!")
-            sent_mid = None
-            if png and hasattr(tg_api, "send_photo"):
-                sent_mid = tg_api.send_photo(chat_id, png, cap, kb, filename=f"qr_{memo}.png")
-            else:
-                sent_mid = tg_api.send_message(chat_id, cap, kb)
-            self._clear_active_qr(tg_id, delete_msg=True)
-            self._active_qr[tg_id] = {"memo": memo, "amount": AUTOCODE_PRICE, "expires_at": exp_ts, "chat_id": chat_id, "msg_id": sent_mid}
-            if sent_mid:
-                self._schedule_delete(chat_id, sent_mid, AUTOCODE_QR_TTL)
-            for aid in config.ADMIN_TELEGRAM_IDS:
-                try:
-                    tg_api.send_message(
-                        aid,
-                        f"💰 <b>YÊU CẦU MUA TIỆN ÍCH</b>\nUser: <code>{tg_id}</code>\nNội dung: <code>{memo}</code>\nSố tiền: <b>5.555 VNĐ / ngày</b>",
-                        markup([[btn("✅ Duyệt +1 ngày", f"{prefix}:approve:{tg_id}", style=GREEN)]]),
-                    )
-                except Exception:
-                    pass
+        if act in ("buy_yes", "check_tx", "cancel_qr") or act.startswith("approve:"):
+            tg_api.answer_callback(cb_id, "Đã tắt thanh toán QR — Admin dùng trực tiếp miễn phí!", show_alert=True)
             return
 
         if not self.has_access(tg_id):
