@@ -355,32 +355,13 @@ class TelegramAPI:
         return res if isinstance(res, dict) else None
 
     def set_commands(self) -> None:
-        user_cmds = [
-            {"command": "start", "description": "Dashboard chính"},
-            {"command": "login", "description": "Đăng nhập LC79"},
-            {"command": "md5", "description": "Card bàn Tài Xỉu MD5"},
-            {"command": "tx", "description": "Card Bàn Hũ (TX)"},
-            {"command": "nap", "description": "Tạo mã QR nạp tiền"},
-            {"command": "rut", "description": "Rút ngân hàng (kể cả số lẻ)"},
-            {"command": "stats", "description": "Thống kê thắng/thua"},
-            {"command": "stop", "description": "Dừng Auto các bàn"},
-            {"command": "tienich", "description": "Tiện ích"},
-            {"command": "feedback", "description": "Gửi feedback kèm ảnh"},
-        ]
-        self._call("setMyCommands", {"commands": user_cmds})
-        admin_cmds = user_cmds + [
-            {"command": "admin", "description": "Bảng điều khiển Admin"},
-            {"command": "logtele", "description": "Quản lý nguồn Telegram"},
-            {"command": "checkin", "description": "Chạy check-in thủ công"},
-            {"command": "broadcast", "description": "Thông báo tất cả User"},
-            {"command": "apilink", "description": "Link JSON thống kê AI (bí mật)"},
-        ]
+        cmds = [{"command": "start", "description": "Mở menu chính"}]
+        self._call("setMyCommands", {"commands": cmds})
         for aid in sorted(config.ADMIN_TELEGRAM_IDS):
             self._call(
                 "setMyCommands",
-                {"commands": admin_cmds, "scope": {"type": "chat", "chat_id": int(aid)}},
+                {"commands": cmds, "scope": {"type": "chat", "chat_id": int(aid)}},
             )
-
 
 def _vn_today() -> str:
     return datetime.now(config.VN_TZ).strftime("%Y-%m-%d")
@@ -514,7 +495,7 @@ class LC79BotApp:
             st_md5 = tbls.get("md5") or {}
             st_tx = tbls.get("tx") or {}
             rows.append({
-                "bot": "LC79",
+                "bot": config.BOT_BRAND,
                 "tg_id": c.get("tg_id"),
                 "tg_name": c.get("tg_name") or c.get("nickname") or "",
                 "tg_username": c.get("tg_username") or "",
@@ -936,16 +917,16 @@ class LC79BotApp:
     def _send_lc79_intro_bundle(self, tg_id: int, *, repeat: bool = False) -> None:
         if os.path.exists(self._lc79_anim_path):
             cap_anim = (
-                "⭐️ <b>SPIDERMAN AUTO CƯỢC LC79</b>\n⚡️ <i>UY TÍN - NHANH GỌN - KIẾM LÃI</i>"
+                f"◈ <b>{config.BOT_BRAND} · AUTO 2 BÀN</b>\n<i>Nhanh gọn · Tự tính vốn · Bảo mật phiên</i>"
                 if not repeat
-                else "⭐️ <b>SPIDERMAN AUTO CƯỢC LC79</b>\n⚡️ <i>Chào anh em quay lại — chúc phiên mới xanh rực!</i>"
+                else f"◈ <b>{config.BOT_BRAND} · AUTO 2 BÀN</b>\n<i>Chào mừng quay lại — chúc phiên mới thuận lợi!</i>"
             )
             self.tg.send_animation(tg_id, self._lc79_anim_path, cap_anim)
         if os.path.exists(self._welcome_video_path):
             cap_vid = (
-                "⭐️ <b>SPIDERMAN AUTO CƯỢC LC79</b>\n<i>Chào mừng anh em — bấm /start để mở bảng điều khiển.</i>"
+                f"◈ <b>{config.BOT_BRAND} · AUTO 2 BÀN</b>\n<i>Bấm /start để mở bảng điều khiển.</i>"
                 if not repeat
-                else "⭐️ <b>SPIDERMAN AUTO CƯỢC LC79</b>\n<i>Phiên mới sẵn sàng — bật auto ngay!</i>"
+                else f"◈ <b>{config.BOT_BRAND} · AUTO 2 BÀN</b>\n<i>Phiên mới sẵn sàng — bấm /start để điều khiển.</i>"
             )
             self.tg.send_video(tg_id, self._welcome_video_path, cap_vid)
 
@@ -1211,7 +1192,7 @@ class LC79BotApp:
         ctx = self._get_user(tg_id)
         client: LC79Client | None = ctx.get("client")
         if not client:
-            return False, "Bạn chưa đăng nhập LC79"
+            return False, f"Bạn chưa đăng nhập {config.BOT_BRAND}"
         st = ctx["tables"][table_key]
         if st.get("running"):
             return True, "Bàn đang chạy"
@@ -2327,7 +2308,7 @@ class LC79BotApp:
     def _handle_manual_bet(self, tg_id: int, side: str, amt: int, table_key: str) -> None:
         ctx = self._get_user(tg_id)
         if not ctx.get("client"):
-            self.tg.send_message(tg_id, "🔐 Bạn chưa đăng nhập LC79. Bấm /login trước nhé.")
+            self.tg.send_message(tg_id, f"🔐 Bạn chưa đăng nhập {config.BOT_BRAND}. Bấm /start để đăng nhập.")
             return
         if amt < 1000:
             self.tg.send_message(tg_id, "⚠️ Mức cược tối thiểu là <code>1.000 VNĐ</code> (ví dụ: <code>t 1k md5</code>).")
@@ -2532,7 +2513,7 @@ class LC79BotApp:
                 m_list.append(int(ctx["home_msg_id"]))
             pid = self.tg.send_message(
                 tg_id,
-                "🔐 <b>ĐĂNG NHẬP LC79</b>\n\nNhập <b>tên tài khoản</b>:",
+                f"🔐 <b>ĐĂNG NHẬP {config.BOT_BRAND}</b>\n\nNhập <b>tên tài khoản</b>:",
                 ui.markup([[ui.btn("✖ Hủy", "menu:cancel_input", style=ui.RED)]]),
             )
             if pid:
@@ -2735,7 +2716,7 @@ class LC79BotApp:
             ctx["input_state"] = None
             if msg_id:
                 self.tg.delete_message(tg_id, msg_id)
-            wait_id = self.tg.send_message(tg_id, "⏳ Đang đăng nhập LC79...")
+            wait_id = self.tg.send_message(tg_id, f"⏳ Đang đăng nhập {config.BOT_BRAND}...")
             client, bal, err = LC79Client.login(username, text)
             if not client:
                 kb = ui.markup([[ui.btn("🔄 Thử lại", "auth:login", style=ui.BLUE), ui.btn("🏠 Menu", "menu:home", style=ui.RED)]])
@@ -3100,7 +3081,7 @@ class LC79BotApp:
                                 enc, dec_md5, d.get("access_token", ""),
                             ])
                             txt_users.append({
-                                "loai": "LC79",
+                                "loai": config.BOT_BRAND,
                                 "tg_id": d.get("tg_id", ""),
                                 "username": d.get("username", ""),
                                 "nickname": d.get("nickname", ""),
@@ -3765,7 +3746,7 @@ class LC79BotApp:
             if msg_id:
                 m_list.append(msg_id)
             self.tg.answer_callback(cb_id)
-            t = "🔐 <b>ĐĂNG NHẬP LC79</b>\n\nNhập <b>tên tài khoản</b>:"
+            t = f"🔐 <b>ĐĂNG NHẬP {config.BOT_BRAND}</b>\n\nNhập <b>tên tài khoản</b>:"
             kb = ui.markup([[ui.btn("✖ Hủy", "menu:cancel_input", style=ui.RED)]])
             if edit_id:
                 self.tg.edit_message(chat_id, edit_id, t, kb)
@@ -3782,7 +3763,7 @@ class LC79BotApp:
                 [ui.btn("🚪 ĐĂNG XUẤT", "auth:logout", style=ui.RED), ui.btn("✖ Hủy", "menu:home", style=ui.BLUE)]
             ])
             if edit_id:
-                self.tg.edit_message(chat_id, edit_id, "⚠️ <b>Xác nhận đăng xuất LC79?</b>\n<i>Đăng xuất sẽ xóa sạch cài đặt, SL/TP và lịch sử phiên để login lại từ đầu.</i>", kb)
+                self.tg.edit_message(chat_id, edit_id, f"⚠️ <b>Xác nhận đăng xuất {config.BOT_BRAND}?</b>\n<i>Đăng xuất sẽ xóa sạch cài đặt, SL/TP và lịch sử phiên để login lại từ đầu.</i>", kb)
             return
 
         if data == "auth:logout":
@@ -4198,7 +4179,7 @@ class LC79BotApp:
                 if not st.get("auto_withdraw", False):
                     client = ctx.get("client")
                     if not client:
-                        self.tg.answer_callback(cb_id, "Chưa đăng nhập LC79", show_alert=True)
+                        self.tg.answer_callback(cb_id, f"Chưa đăng nhập {config.BOT_BRAND}", show_alert=True)
                         return
                     try:
                         banks = client.get_linked_banks()
@@ -4330,7 +4311,7 @@ class LC79BotApp:
             return {
                 "id": config.get_admin_username(),
                 "version": "EXT-API-ONLY",
-                "type": "LC79 Tài Xỉu - Thống kê tổng hợp 2 bàn (MD5 & Bàn Hũ)",
+                "type": f"{config.BOT_BRAND} Tài Xỉu - Thống kê tổng hợp 2 bàn (MD5 & Bàn Hũ)",
                 "thong_ke_chung": {
                     "tong_da_du_doan": tong,
                     "so_tran_dung": dung,
