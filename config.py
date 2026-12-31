@@ -105,6 +105,7 @@ else:
 if IS_BETVIP:
     LC79_ORIGIN = os.environ.get("BETVIP_ORIGIN", "https://play.betvip01.skin").rstrip("/")
     LC79_LOGIN_URL = os.environ.get("BETVIP_LOGIN_URL", "https://apifo88.macminim6.online/api")
+    BETVIP_PORTAL_API = os.environ.get("BETVIP_PORTAL_API_URL", "https://papi.macminim6.online")
     LC79_WLB = os.environ.get("BETVIP_WLB_URL", "https://wlb.macminim6.online")
     LC79_GAMEAPI = os.environ.get("BETVIP_GAMEAPI_URL", "https://gameapi.macminim6.online")
     LC79_WSSLOT = os.environ.get("BETVIP_WSSLOT_URL", "https://wsslot.macminim6.online")
@@ -145,7 +146,7 @@ OTP_CASH_OUT_URL = LC79_GAMEAPI + "/v1/payment-app/otp-cash-out"
 LIST_BANK_CASHOUT_URL = LC79_WLB + "/v1/lobby/payment-info/list-bank/cashout"
 PAYMENT_CONFIG_URL = LC79_WLB + "/v1/lobby/payment-info/configuration"
 
-MIN_DEPOSIT_BANK = 10_000
+MIN_DEPOSIT_BANK = 50_000 if IS_BETVIP else 20_000
 MAX_DEPOSIT_BANK = 300_000_000
 MIN_WITHDRAW_BANK = 200_000
 MAX_WITHDRAW_BANK = 101_000_000
@@ -158,14 +159,14 @@ if IS_BETVIP:
             "label": "TÀI XỈU MD5",
             "short": "MD5",
             "icon": "🔐",
-            "duration_ms": 50000,
-            "bet_delay_sec": 10,
+            "duration_ms": 31000,
+            "bet_delay_sec": 5,
             "has_md5": True,
             "history": os.environ.get("BETVIP_MD5_HISTORY_API_URL", "https://wtxmd52.macminim6.online/v1/txmd5/sessions"),
             "fallback": os.environ.get("BETVIP_MD5_HISTORY_API_FALLBACK", ""),
             "ws_url": os.environ.get("BETVIP_MD5_WS_URL", "https://wtxmd52.macminim6.online"),
             "ws_path": os.environ.get("BETVIP_MD5_WS_PATH", "txmd5/"),
-            "namespace": os.environ.get("BETVIP_MD5_WS_NAMESPACE", "/"),
+            "namespace": os.environ.get("BETVIP_MD5_WS_NAMESPACE", "/txmd5"),
             "origin": os.environ.get("BETVIP_MD5_WS_ORIGIN", "https://play.betvip01.skin"),
         },
         "tx": {
@@ -181,7 +182,7 @@ if IS_BETVIP:
             "fallback": os.environ.get("BETVIP_TX_HISTORY_API_FALLBACK", ""),
             "ws_url": os.environ.get("BETVIP_TX_WS_URL", "https://wtx.macminim6.online"),
             "ws_path": os.environ.get("BETVIP_TX_WS_PATH", "tx/"),
-            "namespace": os.environ.get("BETVIP_TX_WS_NAMESPACE", "/"),
+            "namespace": os.environ.get("BETVIP_TX_WS_NAMESPACE", "/tx"),
             "origin": os.environ.get("BETVIP_TX_WS_ORIGIN", "https://play.betvip01.skin"),
         },
     }
