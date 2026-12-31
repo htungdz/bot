@@ -1876,6 +1876,44 @@ class LC79BotApp:
                 except Exception:
                     pass
 
+        @sio.on("won-jackpot", namespace=cfg["namespace"])
+        def on_won_jackpot(d: dict[str, Any]) -> None:
+            if st["gen"] != gen or not isinstance(d, dict):
+                return
+            if "balance" in d and d["balance"] is not None:
+                try:
+                    self._apply_balance(ctx, int(float(d["balance"])))
+                except Exception:
+                    pass
+
+        @sio.on("your-current-session-info", namespace=cfg["namespace"])
+        def on_cur_sess_info(d: dict[str, Any]) -> None:
+            if st["gen"] != gen or not isinstance(d, dict):
+                return
+            bal_v = d.get("balance")
+            if bal_v is not None:
+                try:
+                    self._apply_balance(ctx, int(float(bal_v)))
+                except Exception:
+                    pass
+
+        @sio.on("exception", namespace=cfg["namespace"])
+        def on_ws_exception(e: Any) -> None:
+            if st["gen"] != gen:
+                return
+            msg = str(e.get("message") if isinstance(e, dict) else e or "").strip()
+            code = e.get("status") if isinstance(e, dict) else None
+            with self.lock:
+                pend = st.get("pending")
+                if pend and pend.get("sent") and not pend.get("placed"):
+                    self._release_reservation(ctx, pend)
+                    pend["sent"] = False
+                    if st.get("card"):
+                        if "insufficient" in msg.lower() or code == 412:
+                            st["card"]["status_note"] = "Không đủ số dư để đặt cược"
+                        else:
+                            st["card"]["status_note"] = (msg or "Lỗi đặt cược")[:60]
+
         @sio.on("won-session", namespace=cfg["namespace"])
         def on_won_session(d: dict[str, Any]) -> None:
             if st["gen"] != gen or not isinstance(d, dict):
@@ -4190,7 +4228,7 @@ class LC79BotApp:
                         self.tg.send_message(
                             chat_id,
                             "<b>◈ CHƯA LIÊN KẾT NGÂN HÀNG</b>\n\n"
-                            "Làm nhanh 3 bước để bật <b>Auto Rút 200K</b>:\n"
+                            "Làm nhanh 3 bước để bật <b>Auto rút</b>:\n"
                             "1. Bấm <b>◈ Thiết lập Bank ngay</b> bên dưới (hoặc <b>Menu → ⊖ RÚT TIỀN → Thiết lập Bank rút tiền</b>).\n"
                             "2. Chọn ngân hàng → nhập <b>Số tài khoản</b> và <b>Tên chủ TK không dấu</b> (IN HOA).\n"
                             "3. Xong quay lại bàn này bấm <b>↻ Tự rút khi đủ 200K</b> là chạy.",
