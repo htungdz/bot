@@ -908,16 +908,22 @@ def render_home(user_ctx: dict[str, Any]) -> tuple[str, dict[str, Any]]:
             btn(("🟢 " if t_tx["auto"] else "🏺 ") + "HŨ", "cfg:menu:tx", style=GREEN if t_tx["auto"] else BLUE, icon="tx"),
         ],
         [
-            btn("⚡ Rút 200K: BẬT" if (bool(ref_st.get("auto_withdraw", False)) and int(ref_st.get("stop_win") or 0) >= 200_000) else "⚡ Rút 200K: TẮT", f"cfg:autowd:{toggle_target}", icon="autowd", style=GREEN if (bool(ref_st.get("auto_withdraw", False)) and int(ref_st.get("stop_win") or 0) >= 200_000) else RED),
+            btn("⚡ Auto rút: BẬT" if (bool(ref_st.get("auto_withdraw", False)) and int(ref_st.get("stop_win") or 0) >= 200_000) else "⚡ Auto rút: TẮT", f"cfg:autowd:{toggle_target}", icon="autowd", style=GREEN if (bool(ref_st.get("auto_withdraw", False)) and int(ref_st.get("stop_win") or 0) >= 200_000) else RED),
         ],
         [
             btn("💳 NẠP TIỀN", "wallet:deposit", style=GREEN, icon="deposit"),
             btn("💸 RÚT TIỀN", "wallet:withdraw", style=RED, icon="withdraw"),
         ],
-        [
-            btn("📊 THỐNG KÊ", "stats:view:all", style=BLUE, icon="stats"),
-            btn("🛠 TIỆN ÍCH", "ut:hub", style=GREEN, icon="util"),
-        ],
+        (
+            [
+                btn("📊 THỐNG KÊ", "stats:view:all", style=BLUE, icon="stats"),
+                btn("🛠 TIỆN ÍCH", "ut:hub", style=GREEN, icon="util"),
+            ]
+            if user_ctx.get("is_admin")
+            else [
+                btn("📊 THỐNG KÊ", "stats:view:all", style=BLUE, icon="stats"),
+            ]
+        ),
         [
             btn("🚪 ĐĂNG XUẤT", "auth:logout_confirm", style=RED, icon="logout"),
         ],
@@ -1028,9 +1034,7 @@ def render_deposit_menu(balance: int) -> tuple[str, dict[str, Any]]:
     )
     kb = markup([
         [
-            btn("50.000đ", "dep:amt:50000", style=GREEN),
-            btn("100.000đ", "dep:amt:100000", style=GREEN),
-            btn("200.000đ", "dep:amt:200000", style=GREEN),
+            *([btn("20.000đ", "dep:amt:20000", style=GREEN), btn("50.000đ", "dep:amt:50000", style=GREEN), btn("100.000đ", "dep:amt:100000", style=GREEN)] if not config.IS_BETVIP else [btn("50.000đ", "dep:amt:50000", style=GREEN), btn("100.000đ", "dep:amt:100000", style=GREEN), btn("200.000đ", "dep:amt:200000", style=GREEN)]),
         ],
         [
             btn("500.000đ", "dep:amt:500000", style=BLUE),
@@ -4321,7 +4325,7 @@ class UtilsManager:
             f"• <b>Ping 5p</b>: <b>{len(links)}</b> link đang chạy"
         )
         kb = markup([
-            [btn("🎁 Auto Code LC79", f"{prefix}:code_hub", style=GREEN)],
+            *([] if config.IS_BETVIP else [[btn("🎁 Auto Code LC79", f"{prefix}:code_hub", style=GREEN)]]),
             [btn("◎ Log Tele", f"{prefix}:tg_list", style=BLUE), btn("↻ Ping 5p", f"{prefix}:ping_list", style=BLUE)],
             [btn("⌂ Menu", home_cb, style=RED, icon="home")],
         ])
